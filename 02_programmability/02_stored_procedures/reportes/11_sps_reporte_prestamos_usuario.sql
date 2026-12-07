@@ -11,3 +11,4 @@ Prueba válida, frontera e inválida: TODO
 
 -- Requisito oficial: Historial y conteo de préstamos por usuario.
 -- TODO: JOIN, agregaciones y GROUP BY/HAVING según corresponda.
+-- Me quiero matar alv
