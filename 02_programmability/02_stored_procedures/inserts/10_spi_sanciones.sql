@@ -61,7 +61,9 @@ BEGIN
         SELECT @diasRetraso AS diasRetraso, @adeudo AS adeudoMXN, @bloquear AS bloqueoSistema, @fechaBloqueo AS fechaBloqueo;
     END TRY
     BEGIN CATCH
+    --Revisa el contador de transacciones abiertas. Si es mayor que 0, significa que hay una transacción activa sin cerrar.
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    --ROLLBACK TRANSACTION: Cancela y revierte todo lo que se haya insertado, actualizado o borrado dentro de esa transacción desde que inició.
         THROW;
     END CATCH
 END
