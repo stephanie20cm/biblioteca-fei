@@ -2,11 +2,20 @@ USE BibliotecaFEI;
 GO
 /* Procedimiento: dbo.spi_sanciones
 Objetivo: Alta de sanciones; calcular o validar importe, causa y restricciones.
-Autor: [Completar] | Requerimientos/RN: [Completar]
-Parámetros, tipos y valores permitidos: TODO
-Resultado/columnas o identificador de salida: TODO
-Validaciones, errores y permisos requeridos: TODO
-Prueba válida, frontera e inválida: TODO
+Autor: Stephanie Cruz Murrieta | Requerimientos/RN: RN-06, RN-07, RN-10
+Parámetros, tipos y valores permitidos:
+  @idDetallePrestamo INT (obligatorio, > 0 y existente en DetallesPrestamos)
+  @fechaCorte DATE (obligatorio, fecha de evaluación/corte)
+  @diasUmbralBloqueo INT = 5 (obligatorio, > 0; umbral de días de retraso para bloqueo)
+Resultado/columnas o identificador de salida:
+  Devuelve una fila con diasRetraso, adeudoMXN, bloqueoSistema y fechaBloqueo (sin fechaBloqueo cuando no hay retraso).
+Validaciones, errores y permisos requeridos:
+  Valida parámetros y existencia del detalle de préstamo (THROW 50020, 50021);
+  revierte transacción si @@TRANCOUNT > 0; requiere permiso EXECUTE según RN-10.
+Prueba válida, frontera e inválida:
+  Válida: EXEC dbo.spi_sanciones @idDetallePrestamo = 1, @fechaCorte = '2026-12-06', @diasUmbralBloqueo = 5;
+  Frontera: @diasRetraso = 0 (sin sanción/adeudo) o @diasRetraso = @diasUmbralBloqueo (activa bloqueo).
+  Inválida: @idDetallePrestamo inexistente o @diasUmbralBloqueo <= 0 (lanza error y hace ROLLBACK).
 */
 
 CREATE OR ALTER PROCEDURE dbo.spi_sanciones
@@ -17,8 +26,19 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
+        -- Valida parámetros de entrada antes de abrir la transacción
+        IF @idDetallePrestamo IS NULL OR @idDetallePrestamo <= 0
+            THROW 50021, 'El parámetro @idDetallePrestamo debe ser un identificador válido.', 1;
+
+        IF @fechaCorte IS NULL
+            THROW 50021, 'El parámetro @fechaCorte es obligatorio.', 1;
+
+        IF @diasUmbralBloqueo IS NULL OR @diasUmbralBloqueo <= 0
+            THROW 50021, 'El parámetro @diasUmbralBloqueo debe ser mayor que 0.', 1;
+
         BEGIN TRANSACTION;
 
+        -- Obtiene la fecha límite y la fecha real de devolución (si ya fue devuelto)
         DECLARE @fechaLimite DATE, @fechaDev DATE;
         SELECT @fechaLimite = fechaLimiteDevolucion, @fechaDev = fechaDevolucion
         FROM dbo.DetallesPrestamos
@@ -27,6 +47,7 @@ BEGIN
         IF @fechaLimite IS NULL
             THROW 50020, 'El detalle de préstamo especificado no existe.', 1;
 
+        -- Usa la fecha de devolución si existe; de lo contrario evalúa contra @fechaCorte
         DECLARE @fechaReferencia DATE = ISNULL(@fechaDev, @fechaCorte);
         DECLARE @diasRetraso INT = DATEDIFF(DAY, @fechaLimite, @fechaReferencia);
 
@@ -43,6 +64,7 @@ BEGIN
         DECLARE @bloquear BIT = CASE WHEN @diasRetraso >= @diasUmbralBloqueo THEN 1 ELSE 0 END;
         DECLARE @fechaBloqueo DATE = CASE WHEN @bloquear = 1 THEN @fechaReferencia ELSE NULL END;
 
+        -- Inserta o actualiza la sanción asociada al detalle de préstamo
         IF EXISTS (SELECT 1 FROM dbo.Sanciones WHERE idDetallePrestamo_FK = @idDetallePrestamo)
         BEGIN
             UPDATE dbo.Sanciones

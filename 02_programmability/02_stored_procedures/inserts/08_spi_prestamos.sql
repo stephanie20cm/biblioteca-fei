@@ -2,11 +2,21 @@ USE BibliotecaFEI;
 GO
 /* Procedimiento: dbo.spi_prestamos
 Objetivo: Alta de préstamos; validar elegibilidad, disponibilidad, límites, adeudos y plazos.
-Autor: [Completar] | Requerimientos/RN: [Completar]
-Parámetros, tipos y valores permitidos: TODO
-Resultado/columnas o identificador de salida: TODO
-Validaciones, errores y permisos requeridos: TODO
-Prueba válida, frontera e inválida: TODO
+Autor: Stephanie Cruz Murrieta | Requerimientos/RN: RN-01, RN-02, RN-03, RN-04, RN-07, RN-08, RN-10
+Parámetros, tipos y valores permitidos:
+  @idPersonaFEI INT (obligatorio, existente en PersonasFEI y sin bloqueo activo)
+  @idEjemplar INT (obligatorio, existente en Ejemplares y disponible)
+  @fechaSalida DATE (obligatorio, dentro del rango oficial 2026-11-15 a 2026-12-15)
+Resultado/columnas o identificador de salida:
+  Devuelve una fila con idPrestamoCreado y fechaLimiteDevolucion.
+Validaciones, errores y permisos requeridos:
+  Valida parámetros, existencia y bloqueo de usuario (50010, 50011), disponibilidad del ejemplar (50012),
+  subtipo de recurso (50013), límite por categoría (50014) y ventana de fechas (50015);
+  revierte transacción si @@TRANCOUNT > 0; requiere permiso EXECUTE según RN-10.
+Prueba válida, frontera e inválida:
+  Válida: EXEC dbo.spi_prestamos @idPersonaFEI = 1, @idEjemplar = 1, @fechaSalida = '2026-11-20';
+  Frontera: @fechaSalida = '2026-11-15' o '2026-12-15' (45 días en literatura, 7 días en el resto).
+  Inválida: usuario bloqueado, ejemplar ya prestado, límite excedido o fecha fuera de rango (lanza error y hace ROLLBACK).
 */
 
 CREATE OR ALTER PROCEDURE dbo.spi_prestamos
@@ -17,6 +27,20 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
+        -- Valida parámetros básicos antes de abrir la transacción
+        IF @idPersonaFEI IS NULL OR @idPersonaFEI <= 0
+            THROW 50010, 'RN-01: El parámetro @idPersonaFEI debe ser un identificador válido.', 1;
+
+        IF @idEjemplar IS NULL OR @idEjemplar <= 0
+            THROW 50012, 'RN-02: El parámetro @idEjemplar debe ser un identificador válido.', 1;
+
+        IF @fechaSalida IS NULL
+            THROW 50015, 'RN-08: El parámetro @fechaSalida es obligatorio.', 1;
+
+        -- RN-08: Ventana oficial de fechas de salida (2026-11-15 a 2026-12-15)
+        IF @fechaSalida < '2026-11-15' OR @fechaSalida > '2026-12-15'
+            THROW 50015, 'RN-08: La fechaSalida debe estar entre 2026-11-15 y 2026-12-15.', 1;
+
         BEGIN TRANSACTION;
 
         -- RN-01: Verificar que la persona exista en PersonasFEI y no tenga bloqueo activo
@@ -112,12 +136,12 @@ BEGIN
 
         INSERT INTO dbo.Prestamos (fechaSalida, idPersonaFei_FK)
         VALUES (@fechaSalida, @idPersonaFEI);
-        SET @idPrestamo = SCOPE_IDENTITY();
+        SET @idPrestamo = CAST(SCOPE_IDENTITY() AS INT);
 
         INSERT INTO dbo.DetallesPrestamos (fechaDevolucion, fechaLimiteDevolucion, prorrogasUsadas, idEjemplar_FK, idPrestamos_FK)
         VALUES (NULL, @fechaLimite, 0, @idEjemplar, @idPrestamo);
 
-        -- RN-02: Marcar ejemplar como 'No disponible'
+        -- RN-02: Marcar ejemplar como 'No disponible' (ajusta a N'Prestado' si así lo define tu CHECK)
         UPDATE dbo.Ejemplares
         SET estadoEjemplar = N'No disponible'
         WHERE idEjemplar = @idEjemplar;
