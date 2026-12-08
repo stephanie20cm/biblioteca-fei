@@ -8,7 +8,7 @@ Parámetros, tipos y valores permitidos:
   @correo NVARCHAR(50) (obligatorio, no vacío)
   @tipoUsuario NVARCHAR(20) ('Estudiante' o 'Maestro')
   @idMatricula NVARCHAR(9) = NULL (obligatorio y no vacío si @tipoUsuario = 'Estudiante')
-  @carrera INT = NULL (obligatorio y > 0 si @tipoUsuario = 'Estudiante')
+  @carrera NVARCHAR(100) = NULL (obligatorio y no vacío si @tipoUsuario = 'Estudiante')
   @semestre INT = NULL (obligatorio y > 0 si @tipoUsuario = 'Estudiante')
   @idMaestro NVARCHAR(5) = NULL (obligatorio y no vacío si @tipoUsuario = 'Maestro')
   @area NVARCHAR(50) = NULL (obligatorio y no vacío si @tipoUsuario = 'Maestro')
@@ -18,9 +18,9 @@ Validaciones, errores y permisos requeridos:
   Valida campos comunes, tipo de usuario y campos específicos del subtipo (THROW 50001..50003);
   revierte transacción si @@TRANCOUNT > 0; requiere permiso EXECUTE según RN-10.
 Prueba válida, frontera e inválida:
-  Válida: EXEC dbo.spi_usuarios @nombre = N'Ana López', @correo = N'alopez@uv.mx', @tipoUsuario = N'Estudiante', @idMatricula = N'z24012345', @carrera = 1, @semestre = 3;
-  Frontera: @tipoUsuario = N'Maestro', @semestre = 1, @carrera = 1.
-  Inválida: @tipoUsuario = N'Externo' o falta @idMatricula en Estudiante (lanza error y hace ROLLBACK).
+  Válida: EXEC dbo.spi_usuarios @nombre = N'Ana López', @correo = N'alopez@uv.mx', @tipoUsuario = N'Estudiante', @idMatricula = N'z24012345', @carrera = N'Ing de Software', @semestre = 3;
+  Frontera: @tipoUsuario = N'Maestro', @semestre = 1.
+  Inválida: @tipoUsuario = N'Externo' o falta @idMatricula/@carrera en Estudiante (lanza error y hace ROLLBACK).
 */
 
 CREATE OR ALTER PROCEDURE dbo.spi_usuarios
@@ -28,7 +28,7 @@ CREATE OR ALTER PROCEDURE dbo.spi_usuarios
     @correo NVARCHAR(50),
     @tipoUsuario NVARCHAR(20), -- 'Estudiante' o 'Maestro'
     @idMatricula NVARCHAR(9) = NULL,
-    @carrera INT = NULL,
+    @carrera NVARCHAR(100) = NULL,
     @semestre INT = NULL,
     @idMaestro NVARCHAR(5) = NULL,
     @area NVARCHAR(50) = NULL
@@ -48,6 +48,7 @@ BEGIN
         SET @correo = LTRIM(RTRIM(@correo));
         SET @tipoUsuario = LTRIM(RTRIM(@tipoUsuario));
         SET @idMatricula = CASE WHEN @idMatricula IS NULL THEN NULL ELSE LTRIM(RTRIM(@idMatricula)) END;
+        SET @carrera = CASE WHEN @carrera IS NULL THEN NULL ELSE LTRIM(RTRIM(@carrera)) END;
         SET @idMaestro = CASE WHEN @idMaestro IS NULL THEN NULL ELSE LTRIM(RTRIM(@idMaestro)) END;
         SET @area = CASE WHEN @area IS NULL THEN NULL ELSE LTRIM(RTRIM(@area)) END;
 
@@ -63,11 +64,11 @@ BEGIN
         -- Registra en Estudiantes o Maestro según el tipo de usuario indicado
         IF @tipoUsuario = N'Estudiante'
         BEGIN
-            IF @idMatricula IS NULL OR @idMatricula = N'' OR @carrera IS NULL OR @semestre IS NULL
+            IF @idMatricula IS NULL OR @idMatricula = N'' OR @carrera IS NULL OR @carrera = N'' OR @semestre IS NULL
                 THROW 50001, 'Faltan datos obligatorios para registrar al Estudiante.', 1;
 
-            IF @carrera <= 0 OR @semestre <= 0
-                THROW 50001, 'Los parámetros @carrera y @semestre deben ser mayores que 0.', 1;
+            IF @semestre <= 0
+                THROW 50001, 'El parámetro @semestre debe ser mayor que 0.', 1;
 
             INSERT INTO dbo.Estudiantes (idMatricula, carrera, semestre, idPersonaFEI_FK)
             VALUES (@idMatricula, @carrera, @semestre, @idPersonaFEI);

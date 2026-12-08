@@ -16,7 +16,7 @@ No se incluyen entidades resueltas: el diseño corresponde al equipo.
 
 CREATE TABLE dbo.Autores (
     idAutores INT IDENTITY(1,1) NOT NULL,
-    NombreAutor NVARCHAR(100) NOT NULL,
+    nombreAutor NVARCHAR(100) NOT NULL,
 
     CONSTRAINT PK_Autores PRIMARY KEY CLUSTERED (idAutores)
 );
@@ -24,8 +24,8 @@ GO
 
 CREATE TABLE dbo.PersonasFEI (
     idPersonaFEI INT IDENTITY(1,1) NOT NULL,
-    nombre NVARCHAR(50) NOT NULL,
-    correo NVARCHAR(50) NOT NULL,
+    nombre NVARCHAR(100) NOT NULL,
+    correo NVARCHAR(100) NOT NULL,
 
     CONSTRAINT PK_PersonasFEI PRIMARY KEY CLUSTERED (idPersonaFEI),
     CONSTRAINT UQ_PersonasFEI_correo UNIQUE (correo)
