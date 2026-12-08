@@ -57,7 +57,7 @@ BEGIN
     IF @NuevaFechaSalida IS NULL
         THROW 50002, 'El parámetro @NuevaFechaSalida es obligatorio.', 1;
 
-    -- RN-08: Ventana permitida 2026-11-15 a 2026-12-15 (inclusive)
+    -- Ventana permitida 2026-11-15 a 2026-12-15
     IF @NuevaFechaSalida < '2026-11-15' OR @NuevaFechaSalida > '2026-12-15'
         THROW 50003, 'RN-08: @NuevaFechaSalida debe estar entre 2026-11-15 y 2026-12-15 (inclusive).', 1;
 
