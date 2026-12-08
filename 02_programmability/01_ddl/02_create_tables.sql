@@ -45,6 +45,7 @@ CREATE TABLE dbo.Ejemplares (
     )
 );
 GO
+
 /* 2. SUBTIPOS DE PERSONASFEI Y ENTIDAD RECURSOS */
 
 CREATE TABLE dbo.Estudiantes (
@@ -91,6 +92,7 @@ CREATE TABLE dbo.Recursos (
     )
 );
 GO
+
 /* 3. TABLA PUENTE Y SUBTIPOS DE RECURSOS */
 
 CREATE TABLE dbo.AutoresRecursos (
@@ -248,23 +250,23 @@ CREATE TABLE dbo.Sanciones (
 );
 GO
 
-/* 5. ÍNDICES ADICIONALES 
+/* 5. ÍNDICES ADICIONALES
 Crea índices no agrupados (NONCLUSTERED INDEX) sobre las columnas de llave foránea (_FK) de las tablas en SQL Server.*/
 
-CREATE NONCLUSTERED INDEX IX_Estudiantes_idPersonaFEI_FK 
+CREATE NONCLUSTERED INDEX IX_Estudiantes_idPersonaFEI_FK
 ON dbo.Estudiantes (idPersonaFEI_FK);
-CREATE NONCLUSTERED INDEX IX_Maestro_idPersonaFEI_FK 
+CREATE NONCLUSTERED INDEX IX_Maestro_idPersonaFEI_FK
 ON dbo.Maestro (idPersonaFEI_FK);
-CREATE NONCLUSTERED INDEX IX_Recursos_idEjemplar_FK 
+CREATE NONCLUSTERED INDEX IX_Recursos_idEjemplar_FK
 ON dbo.Recursos (idEjemplar_FK);
-CREATE NONCLUSTERED INDEX IX_AutoresRecursos_idAutores_FK 
+CREATE NONCLUSTERED INDEX IX_AutoresRecursos_idAutores_FK
 ON dbo.AutoresRecursos (idAutores_FK);
-CREATE NONCLUSTERED INDEX IX_AutoresRecursos_idRecurso_FK 
+CREATE NONCLUSTERED INDEX IX_AutoresRecursos_idRecurso_FK
 ON dbo.AutoresRecursos (idRecurso_FK);
-CREATE NONCLUSTERED INDEX IX_Prestamos_idPersonaFei_FK 
+CREATE NONCLUSTERED INDEX IX_Prestamos_idPersonaFei_FK
 ON dbo.Prestamos (idPersonaFei_FK);
-CREATE NONCLUSTERED INDEX IX_DetallesPrestamos_idEjemplar_FK 
+CREATE NONCLUSTERED INDEX IX_DetallesPrestamos_idEjemplar_FK
 ON dbo.DetallesPrestamos (idEjemplar_FK);
-CREATE NONCLUSTERED INDEX IX_DetallesPrestamos_idPrestamos_FK 
+CREATE NONCLUSTERED INDEX IX_DetallesPrestamos_idPrestamos_FK
 ON dbo.DetallesPrestamos (idPrestamos_FK);
 GO
