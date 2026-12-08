@@ -42,7 +42,7 @@ Prueba válida, frontera e inválida:
 CREATE OR ALTER PROCEDURE dbo.spa_fecha_prestamo
     @IdPrestamo              INT,
     @NuevaFechaSalida        DATE,
-    @FechaReferenciaSancion DATE = NULL
+    @FechaReferenciaSancion  DATE = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
