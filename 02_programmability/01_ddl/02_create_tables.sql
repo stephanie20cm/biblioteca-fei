@@ -50,7 +50,7 @@ GO
 
 CREATE TABLE dbo.Estudiantes (
     idMatricula NVARCHAR(9) NOT NULL,
-    carrera INT NOT NULL,
+    carrera NVARCHAR(100) NOT NULL,
     semestre INT NOT NULL,
     idPersonaFEI_FK INT NOT NULL,
 
