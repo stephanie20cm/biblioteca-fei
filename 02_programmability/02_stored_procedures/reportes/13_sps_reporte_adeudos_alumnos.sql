@@ -13,7 +13,7 @@ Requerimientos/RN:
 Parámetros, tipos y valores permitidos:
   - @FechaCorte DATE           : Obligatorio. Fecha límite de auditoría (no futura o según regla de negocio; no NULL).
   - @Matricula NVARCHAR(9)     : Opcional. Filtra un alumno específico (idMatricula). NULL = todos los alumnos.
-  - @IncluirSaldados BIT     : Opcional. 0 = solo alumnos con saldo pendiente o bloqueo activo; 1 = incluye alumnos con historial ya saldado (por defecto 0).
+  - @IncluirSaldados BIT       : Opcional. 0 = solo alumnos con saldo pendiente o bloqueo activo; 1 = incluye alumnos con historial ya saldado (por defecto 0).
   - @SaldoMinimo INT           : Opcional. Umbral mínimo de saldo pendiente para filtrar en HAVING (>= 0, por defecto 0).
 
 Resultado/columnas de salida:
