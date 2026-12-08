@@ -1,6 +1,5 @@
 USE BibliotecaFEI;
 GO
-SELECT object_id('dbo.sps_reporte_adeudos_alumnos') AS ID_Procedimiento;
 
 /* ============================================================================
    PERMISOS SOBRE PROCEDIMIENTOS Y PRUEBAS EFECTIVAS (EXECUTE AS USER / REVERT)
@@ -11,16 +10,21 @@ SELECT object_id('dbo.sps_reporte_adeudos_alumnos') AS ID_Procedimiento;
    ============================================================================ */
 
 -- 1. Conceder/denegar EXECUTE únicamente en procedimientos autorizados
+
+-- Comprueba si existe el procedimiento de circulación ('P' = Stored Procedure).
 IF OBJECT_ID(N'dbo.sps_reporte_circulacion', N'P') IS NOT NULL
 BEGIN
     GRANT EXECUTE ON OBJECT::dbo.sps_reporte_circulacion TO [rol_biblioteca_operacion], [rol_docente_consulta];
     DENY EXECUTE ON OBJECT::dbo.sps_reporte_circulacion TO [rol_alumno_consulta];
 END
 ELSE
+    
     PRINT 'Aviso: dbo.sps_reporte_circulacion no existe aún; créalo antes de ejecutar esta sección.';
 
+-- Comprueba si existe el procedimiento de adeudos de alumnos.
 IF OBJECT_ID(N'dbo.sps_reporte_adeudos_alumnos', N'P') IS NOT NULL
 BEGIN
+    -- Solo el rol de biblioteca puede ejecutar el reporte de adeudos.
     GRANT EXECUTE ON OBJECT::dbo.sps_reporte_adeudos_alumnos TO [rol_biblioteca_operacion];
     DENY EXECUTE ON OBJECT::dbo.sps_reporte_adeudos_alumnos TO [rol_alumno_consulta], [rol_docente_consulta];
 END
@@ -31,6 +35,8 @@ GO
 -- 2. Pruebas efectivas por perfil (positivas y negativas con REVERT garantizado)
 
 -- 2.1 usrBiblioteca: positiva (SP circulación y SP adeudos) y negativa (SELECT directo en tabla)
+
+-- Prueba positiva: usrBiblioteca debe poder ejecutar ambos procedimientos.
 BEGIN TRY
     EXECUTE AS USER = N'usrBiblioteca';
         EXEC dbo.sps_reporte_circulacion @FechaInicio = '2026-11-15', @FechaFin = '2026-12-15';
@@ -44,6 +50,7 @@ BEGIN CATCH
 END CATCH;
 GO
 
+-- Prueba negativa: usrBiblioteca NO debe tener SELECT directo en tablas (RN-10).
 BEGIN TRY
     EXECUTE AS USER = N'usrBiblioteca';
         SELECT TOP (1) * FROM dbo.Sanciones;
@@ -58,6 +65,8 @@ END CATCH;
 GO
 
 -- 2.2 usrAlumno: negativa (no puede ejecutar SP circulación ni SP adeudos)
+
+-- Prueba negativa: usrAlumno no debe poder ejecutar sps_reporte_circulacion.
 BEGIN TRY
     EXECUTE AS USER = N'usrAlumno';
         EXEC dbo.sps_reporte_circulacion @FechaInicio = '2026-11-15', @FechaFin = '2026-12-15';
@@ -71,6 +80,7 @@ BEGIN CATCH
 END CATCH;
 GO
 
+-- Prueba negativa: usrAlumno no debe poder ejecutar sps_reporte_adeudos_alumnos.
 BEGIN TRY
     EXECUTE AS USER = N'usrAlumno';
         EXEC dbo.sps_reporte_adeudos_alumnos @FechaCorte = '2026-12-07';
@@ -85,6 +95,8 @@ END CATCH;
 GO
 
 -- 2.3 usrDocente: positiva (SP circulación) y negativa (SP adeudos)
+
+-- Prueba positiva: usrDocente sí puede ejecutar sps_reporte_circulacion.
 BEGIN TRY
     EXECUTE AS USER = N'usrDocente';
         EXEC dbo.sps_reporte_circulacion @FechaInicio = '2026-11-15', @FechaFin = '2026-12-15';
@@ -97,6 +109,7 @@ BEGIN CATCH
 END CATCH;
 GO
 
+-- Prueba negativa: usrDocente no puede ejecutar sps_reporte_adeudos_alumnos.
 BEGIN TRY
     EXECUTE AS USER = N'usrDocente';
         EXEC dbo.sps_reporte_adeudos_alumnos @FechaCorte = '2026-12-07';
